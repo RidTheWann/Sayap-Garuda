@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Sayap Garuda</title>
+<meta name="claude:search" content="Game aksi terbang 3D di browser: kendalikan Garuda mekanik di antara pulau karst, tembus gerbang candi bentar, tembak topeng batu, dan kalahkan Naga laut raksasa. Tampilannya sinematik dengan laut, awan, dan cahaya matahari realistis dari pagi sampai malam purnama. Bisa dimainkan di HP dengan sentuhan atau di laptop. Genre: arcade flight shooter, endless runner, rail shooter mirip Star Fox.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#04262b">
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+/* Satu suasana untuk semua tema: laut toska gelap, gading, emas, merah bata. */
+:root{color-scheme:dark;--laut:#04262b;--laut2:#073c42;--gading:#fff4dc;--emas:#ffc75a;--merah:#ee4a2c;--toska:#5ff0dc;--judul:'Yatra One',Georgia,serif;--teks:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--laut);color:var(--gading);font:500 16px/1.5 var(--teks);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--toska);outline-offset:3px}
+svg{display:block}
+h1,h2{font-family:var(--judul);font-weight:400;margin:0;line-height:1;text-wrap:balance}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column}
+.bayang{text-shadow:0 2px 20px rgba(3,28,32,.62),0 1px 3px rgba(3,28,32,.5)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+
+/* layar muat */
+#load{z-index:9;background:radial-gradient(120% 80% at 50% 38%,#0d6067,#06383f 46%,var(--laut));align-items:center;justify-content:center;gap:10px;text-align:center;transition:opacity .7s;padding:16px}
+#load.off{opacity:0;pointer-events:none}
+#emb{width:min(86vw,440px);height:auto;overflow:visible}
+#emb path{fill:rgba(255,244,220,.10);transition:fill .35s}
+#emb path.on{fill:var(--emas)}
+#emb path.t.on{fill:var(--merah)}
+#emb .badan{fill:var(--gading)}
+#load h1{font-size:clamp(40px,11vw,64px)}
+#ltx{min-height:24px;color:#bfe6df}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Adegan 3D: Garuda mekanik terbang di atas laut di antara pulau karst"></canvas>
+
+<div id="load" class="scr" role="status">
+  <svg id="emb" viewBox="-170 -112 340 232" aria-hidden="true"></svg>
+  <h1>Sayap Garuda</h1>
+  <div id="ltx">Menyiapkan cahaya</div>
+</div>
+<script>
+/* lambang: 17 bulu tiap sayap dan 8 bulu ekor, menyala mengikuti kemajuan loading yang sebenarnya */
+{const f=(x,y,a,L,w,c)=>`<path class="${c}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})" d="M0 4C${w} ${-L*.18} ${w} ${-L*.74} 0 ${-L}C${-w} ${-L*.74} ${-w} ${-L*.18} 0 4Z"/>`;let h='';
+for(let i=0;i<17;i++){const t=i/16,x=15+100*t,y=-4-52*Math.pow(t,.8)+14*t*t,a=172-118*Math.pow(t,.9),L=40+40*Math.sin(t*2.1+.25);h+=f(x,y,a,L,5.6,'w')+f(-x,y,-a,L,5.6,'w')}
+for(let i=0;i<8;i++){const a=(i-3.5)*9;h+=f(Math.sin(a/57.3)*6,46,180-a,58-Math.abs(i-3.5)*4,6.4,'t')}
+h+='<path class="badan" d="M0-62c9 0 14 6 14 13 0 5-3 9-6 12 9 7 14 20 14 38 0 22-9 38-22 50-13-12-22-28-22-50 0-18 5-31 14-38-3-3-6-7-6-12 0-3 1-6 3-8l-17 1c4-6 13-6 28-6zM-2-78l5 13h-9zM8-74l1 12-8-4zM-12-73l9 8-8 3z"/>';document.getElementById('emb').innerHTML=h}
+</script>
+
+<style>
+/* papan permainan */
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+.kiri{position:absolute;left:16px;top:14px}
+#sc{display:block;font:800 clamp(28px,8vw,40px)/1 var(--teks);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#mu{display:inline-block;margin-top:7px;background:var(--merah);color:#fff;font-weight:800;font-size:15px;line-height:1;padding:5px 9px 6px;border-radius:9px;transform-origin:0 50%}
+#hp{display:flex;gap:2px;margin-top:8px;height:26px}
+#hp svg{width:17px;height:26px;fill:rgba(3,30,34,.55);stroke:rgba(255,244,220,.55);stroke-width:1.4}
+#hp svg.on{fill:var(--emas);stroke:#7a3d06}
+.kanan{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.kc{width:46px;height:46px;border-radius:15px;background:rgba(3,34,38,.52);display:grid;place-items:center}
+.kc svg{width:22px;height:22px;fill:var(--gading)}
+#pf{font-size:13px;line-height:1.35;text-align:right;font-variant-numeric:tabular-nums;color:#e9fbf4;white-space:pre;background:rgba(3,34,38,.46);border-radius:9px;padding:3px 8px 4px;text-shadow:none}
+#boss{position:absolute;left:50%;top:14px;width:min(46vw,460px);transform:translateX(-50%);text-align:center}
+#bn{font-family:var(--judul);font-size:22px;line-height:1.1}
+#boss i{display:block;height:11px;margin-top:6px;border-radius:6px;background:rgba(3,30,34,.62);overflow:hidden;box-shadow:0 0 0 2px rgba(255,244,220,.28)}
+#bh{display:block;height:100%;width:100%;background:linear-gradient(#ff8a4c,var(--merah));transform-origin:0 0}
+.rb{position:absolute;bottom:26px;width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:rgba(3,34,38,.50)}
+.rb svg.r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:6;stroke:rgba(255,244,220,.22)}
+.rb svg.r circle+circle{stroke:var(--toska);stroke-linecap:round}
+.rb .g{width:36px;height:36px;fill:none;stroke:var(--gading);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-top:-14px}
+.rb span{position:absolute;bottom:14px;font-size:13px;font-weight:700;line-height:1}
+.rb:active{transform:scale(.94)}
+#da{left:18px}#st{right:18px;width:98px;height:98px}
+#st svg.r circle+circle{stroke:var(--emas)}
+#st.siap{background:linear-gradient(#ffd36e,#f39a24);color:#3a1a02}
+#st.siap .g{stroke:#3a1a02}
+#st.siap{animation:denyut 1s infinite alternate}
+@keyframes denyut{to{transform:scale(1.07)}}
+#pops{position:absolute;left:0;right:0;top:25%;height:0;pointer-events:none;text-align:center}
+#pops p{position:absolute;left:0;right:0;margin:0;opacity:0;font-weight:800;font-size:21px;line-height:1.1;will-change:transform,opacity}
+#pops .go{color:var(--emas);font-size:25px}#pops .cy{color:var(--toska)}#pops .big{font-family:var(--judul);font-weight:400;font-size:clamp(28px,8vw,44px);color:var(--emas)}
+#ban{position:absolute;left:16px;right:16px;top:30%;text-align:center;opacity:0;pointer-events:none}
+#ban h2{font-size:clamp(44px,13vw,92px)}#ban p{margin:8px 0 0;font-size:17px;font-weight:600}
+#hin{position:absolute;left:50%;bottom:138px;transform:translateX(-50%);width:max-content;max-width:min(88vw,430px);background:rgba(3,34,38,.80);padding:11px 16px;border-radius:14px;text-align:center;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}
+#hin.on{opacity:1}
+@media (max-width:640px){#boss{top:auto;left:16px;right:70px;width:auto;transform:none;top:104px;text-align:left}#bn{font-size:20px}}
+@media (max-height:460px){.rb{bottom:14px}#hin{bottom:22px}#pops{top:20%}#ban{top:22%}}
+</style>
+<div id="hud" class="bayang" hidden>
+  <div class="kiri"><b id="sc">0</b><span id="mu" hidden>×2</span><div id="hp" role="img" aria-label="Nyawa"></div></div>
+  <div class="kanan"><button class="kc" id="pz" aria-label="Jeda"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.6"/><rect x="14" y="4" width="5" height="16" rx="1.6"/></svg></button><div id="pf" hidden></div></div>
+  <div id="boss" hidden><span id="bn"></span><i><b id="bh"></b></i></div>
+  <button class="rb" id="da" aria-label="Elak"><svg class="r" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="dr" cx="50" cy="50" r="46"/></svg><svg class="g" viewBox="0 0 24 24"><path d="M20 7.5A9 9 0 1 0 21 13M20.5 2.5v5.2h-5.2M8.5 12l3 3 4.5-6"/></svg><span>Elak</span></button>
+  <button class="rb" id="st" aria-label="Badai Sayap"><svg class="r" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="er" cx="50" cy="50" r="46"/></svg><svg class="g" viewBox="0 0 24 24"><path d="M12 21C6 17 3 11 3 4c5 1 8 4 9 8 1-4 4-7 9-8 0 7-3 13-9 17ZM12 12v9M6 8c2 2 4 5 6 9M18 8c-2 2-4 5-6 9"/></svg><span>Badai</span></button>
+</div>
+<div id="pops" class="bayang" aria-live="polite"></div>
+<div id="ban" class="bayang"><h2></h2><p></p></div>
+<div id="hin"></div>
+
+<style>
+/* menu */
+#title{justify-content:space-between;padding:clamp(28px,8vh,84px) clamp(20px,6vw,84px) clamp(20px,5vh,54px);background:linear-gradient(rgba(3,34,40,.40),transparent 34%,transparent 58%,rgba(3,30,36,.58))}
+#title h1{font-size:clamp(58px,16.5vw,132px);letter-spacing:-.01em}
+#rek{margin:12px 0 0;font-weight:700;font-size:17px}
+.menu{display:flex;flex-direction:column;gap:12px;width:min(100%,380px)}
+.utama{min-height:60px;border-radius:18px;background:linear-gradient(#ffd977,#f4a02c);color:#371a03;font-weight:800;font-size:20px;box-shadow:0 5px 0 #a65a0d,0 14px 34px rgba(3,24,28,.38);padding:10px 22px}
+.utama:active{transform:translateY(4px);box-shadow:0 1px 0 #a65a0d}
+.kedua{min-height:52px;border-radius:16px;background:rgba(3,40,45,.72);font-weight:700;font-size:17px;padding:8px 18px;box-shadow:inset 0 0 0 1.5px rgba(255,244,220,.22)}
+.baris{display:flex;gap:10px}.baris>*{flex:1}
+.baris claude-share{display:block}.baris claude-share[hidden]{display:none!important}.baris claude-share button{width:100%}
+@media (min-width:900px){#title{justify-content:flex-end;gap:34px}#title h1{font-size:clamp(84px,10.5vw,150px)}}
+@media (max-height:520px) and (min-width:560px){#title{justify-content:space-between;padding-block:22px 18px}#title h1{font-size:64px}.menu{width:min(100%,460px);gap:9px}.utama{min-height:50px}.kedua{min-height:44px}}
+.lap{z-index:5;background:rgba(2,26,30,.74);align-items:center;justify-content:safe center;overflow-y:auto;touch-action:pan-y;padding:22px 18px}
+.panel{width:min(100%,460px);display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:clamp(38px,10vw,56px)}
+.panel>p{margin:0}
+#pickL{display:flex;flex-direction:column;gap:12px}
+#pickL button{display:grid;grid-template-columns:58px minmax(0,1fr);gap:2px 14px;align-items:center;text-align:left;padding:15px 16px;border-radius:18px;background:#0a4a50;box-shadow:inset 0 0 0 1.5px rgba(255,244,220,.20)}
+#pickL button:active,#pickL button:hover{background:#0e6068}
+#pickL svg{grid-row:1/4;width:58px;height:58px;padding:11px;border-radius:15px;background:var(--emas);fill:none;stroke:#3a1a02;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#pickL b{font-size:18px;line-height:1.25}#pickL span{font-size:15px;line-height:1.35;color:#d9f0ea}
+#pickL em{font-style:normal;font-size:13px;color:var(--emas);font-weight:700}
+@media (min-width:700px){#pick .panel{width:min(100%,980px)}#pickL{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#pickL button{grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;padding:20px}#pickL svg{grid-row:auto;width:72px;height:72px}}
+@media (min-width:700px) and (max-height:480px){#pickL button{padding:13px;gap:4px}#pickL svg{width:46px;height:46px;padding:8px}.panel{gap:11px}.panel h2{font-size:34px}}
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:0}
+.stat div{border-top:1.5px solid rgba(255,244,220,.22);padding-top:8px}
+.stat dt{font-size:14px;color:#bfe0da}.stat dd{margin:0;font-weight:800;font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums}
+#osc{font:800 clamp(52px,16vw,84px)/1 var(--teks);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--emas)}
+.set{display:grid;gap:15px}
+.set label,.set .lb{font-weight:700}
+.seg{display:flex;margin-top:7px;border-radius:14px;background:rgba(2,24,28,.62);padding:4px;gap:2px}
+.seg button{flex:1 1 auto;min-height:44px;border-radius:11px;font-weight:700;font-size:14px;padding:4px 5px}
+.seg button[aria-pressed=true]{background:var(--gading);color:#0a3338}
+.set input[type=range]{display:block;width:100%;height:32px;margin:3px 0 0;accent-color:var(--emas);touch-action:pan-x}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;width:100%;text-align:left;font-weight:700;padding:0}
+.tog::after{content:"";flex:none;width:52px;height:30px;border-radius:15px;background:radial-gradient(circle at 15px 15px,var(--gading) 10.5px,transparent 11.5px),rgba(2,24,28,.72);box-shadow:inset 0 0 0 1.5px rgba(255,244,220,.28)}
+.tog[aria-checked=true]::after{background:radial-gradient(circle at 37px 15px,#3a1a02 10.5px,transparent 11.5px),var(--emas)}
+.cara{margin:0;padding:0;list-style:none;display:grid;gap:13px}
+.cara li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;border-top:1.5px solid rgba(255,244,220,.20);padding-top:11px}
+.cara b{color:var(--emas)}
+</style>
+<main id="title" class="scr" hidden>
+  <div class="bayang"><h1>Sayap<br>Garuda</h1><p id="rek" hidden></p></div>
+  <div class="menu">
+    <button class="utama" id="bPlay">Mulai terbang</button>
+    <button class="kedua" id="bCont" hidden></button>
+    <div class="baris"><button class="kedua" id="bHow">Cara main</button><button class="kedua" id="bSet">Pengaturan</button></div>
+    <div class="baris"><button class="kedua" id="bFull">Layar penuh</button><claude-share hidden><button class="kedua">Bagikan</button></claude-share></div>
+  </div>
+</main>
+
+<div id="pick" class="scr lap" role="dialog" aria-labelledby="pkH" hidden><div class="panel"><h2 id="pkH">Pilih berkah</h2><div id="pickL"></div></div></div>
+
+<div id="over" class="scr lap" role="dialog" aria-labelledby="ovH" hidden><div class="panel">
+  <h2 id="ovH">Garuda jatuh</h2><div id="osc">0</div><p id="obest"></p>
+  <dl class="stat" id="ost"></dl>
+  <button class="utama" id="bAgain">Terbang lagi</button><button class="kedua" id="bMenu">Ke menu</button>
+</div></div>
+
+<div id="pause" class="scr lap" role="dialog" aria-labelledby="psH" hidden><div class="panel">
+  <h2 id="psH">Jeda</h2><button class="utama" id="bRes">Lanjut terbang</button><button class="kedua" id="bSet2">Pengaturan</button><button class="kedua" id="bQuit">Akhiri dan ke menu</button>
+</div></div>
+
+<div id="sett" class="scr lap" role="dialog" aria-labelledby="stH" hidden><div class="panel">
+  <h2 id="stH">Pengaturan</h2>
+  <div class="set">
+    <div><span class="lb" id="gqL">Kualitas grafis</span><div class="seg" id="segQ" role="group" aria-labelledby="gqL"><button data-q="auto">Otomatis</button><button data-q="0">Hemat</button><button data-q="1">Sedang</button><button data-q="2">Tinggi</button><button data-q="3">Ultra</button></div></div>
+    <div><label for="rMu">Musik</label><input type="range" id="rMu" min="0" max="100"></div>
+    <div><label for="rFx">Efek suara</label><input type="range" id="rFx" min="0" max="100"></div>
+    <div><label for="rSe">Kepekaan kendali</label><input type="range" id="rSe" min="50" max="180"></div>
+    <button class="tog" role="switch" id="tFps">Tampilkan performa</button>
+    <button class="tog" role="switch" id="tVib">Getar saat terkena serangan</button>
+    <button class="tog" role="switch" id="tCalm">Kurangi guncangan kamera</button>
+  </div>
+  <button class="utama" id="bSetX">Selesai</button>
+</div></div>
+
+<div id="how" class="scr lap" role="dialog" aria-labelledby="hwH" hidden><div class="panel">
+  <h2 id="hwH">Cara main</h2>
+  <ul class="cara">
+    <li><b>Terbang</b><span id="hw1"></span></li>
+    <li><b>Elak</b><span id="hw2"></span></li>
+    <li><b>Badai Sayap</b><span id="hw3"></span></li>
+    <li><b>Gerbang</b><span>Tembus celahnya. Setiap tiga gerbang beruntun memulihkan satu nyawa.</span></li>
+    <li><b>Kombo</b><span>Lewat tipis dari batu, tembus gerbang, dan jatuhkan musuh untuk melipatgandakan skor.</span></li>
+    <li><b>Naga</b><span>Muncul di ujung setiap babak. Incar kepalanya, lalu pilih satu berkah.</span></li>
+  </ul>
+  <button class="utama" id="bHowX">Mengerti</button>
+</div></div>
+
+<div id="err" class="scr lap" role="alert" hidden><div class="panel"><h2>Grafik 3D tidak tersedia</h2><p id="errT"></p><button class="utama" id="bRel">Muat ulang</button></div></div>
+
+<script src="js/core.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/meshes.js"></script>
+<script src="js/render.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
