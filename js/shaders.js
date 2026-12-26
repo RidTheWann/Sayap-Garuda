@@ -121,7 +121,9 @@ const FS_NOISE = S_NOISE + `in vec2 vUv; out vec4 o; void main(){
   float a=fb(vUv,4,6,1)*.9+.5, b=1.-wo(vUv*12.,ivec2(12),7).x, c=fb(vUv,7,5,31)*.9+.5, d=fb(vUv,24,3,77)*.9+.5;
   o=vec4(a,b*.6+(1.-wo(vUv*27.,ivec2(27),9).x)*.4,c,d); }`;
 
-const FS_MAT = S_NOISE + `in vec2 vUv; uniform int uLayer; out vec4 o;
+/* uTap selalu 5. Sengaja uniform, bukan konstanta: kalau H() ditulis lima kali (atau loop-nya bisa dibentangkan), driver Mali
+   butuh >120 ribu blok memori untuk shader ini, melewati batas Android (65530), dan proses GPU browser mati. */
+const FS_MAT = S_NOISE + `in vec2 vUv; uniform int uLayer,uTap; out vec4 o;
 float mask;
 float rock(vec2 u){
   vec2 w=u+.03*vec2(fb(u,3,3,3),fb(u,3,3,5));
@@ -157,7 +159,8 @@ float canopy(vec2 u){
 float metal(vec2 u){ vec2 g=abs(fract(u*4.)-.5); float ln=smoothstep(.0,.03,min(abs(g.x-.45),abs(g.y-.45))); mask=fb(u,6,5,51)*.9+.5; return ln*.4+.1*gn(u*vec2(4.,180.),ivec2(4,180),52)+.1*fb(u,14,4,53); }
 float H(vec2 u){ return uLayer==0?rock(u):uLayer==1?brick(u):uLayer==2?carve(u):uLayer==3?scales(u):uLayer==4?canopy(u):metal(u); }
 void main(){
-  float e=1./512.; float a=H(vUv+vec2(e,0.)),b=H(vUv-vec2(e,0.)),c=H(vUv+vec2(0.,e)),d=H(vUv-vec2(0.,e)); float h=H(vUv);
+  float e=1./512.; float t[5]; for(int i=0;i<uTap;i++) t[i]=H(vUv+(i==0?vec2(e,0.):i==1?vec2(-e,0.):i==2?vec2(0.,e):i==3?vec2(0.,-e):vec2(0.))); /* titik tengah terakhir: mask ikut nilainya */
+  float a=t[0],b=t[1],c=t[2],d=t[3],h=t[4];
   float k=uLayer==0?9.:uLayer==4?11.:8.; vec2 n=vec2(b-a,d-c)*k; n/=sqrt(1.+dot(n,n));
   o=vec4(n*.5+.5,clamp(h,0.,1.),clamp(mask,0.,1.)); }`;
 
